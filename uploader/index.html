@@ -1,0 +1,1008 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Lyrics LRCLIB — Publish Lyrics to LRCLIB</title>
+<script src="https://nocdnbs.private.coffee/ajax/libs/js-yaml/4.1.0/js-yaml.min.js"></script>
+<link rel="stylesheet" href="https://googledonts.private.coffee/css?family=JetBrains+Mono:400,500,700">
+<style>
+  :root{
+    --paper:#f6f3ec;
+    --panel:#ffffff;
+    --ink:#242019;
+    --ink-soft:#6b6255;
+    --line:#e2dccc;
+    --accent:#1f6f5c;
+    --accent-soft:#dcece7;
+    --warn:#9a5a1f;
+    --warn-soft:#f5e6d3;
+    --error:#a02f22;
+    --error-soft:#fbe3e0;
+    --mono: "JetBrains Mono", "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+    --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+    --textarea-bg:#fffdf9;
+  }
+  :root[data-theme="dark"]{
+    --paper:#171a1f;
+    --panel:#20242b;
+    --ink:#e9e5d8;
+    --ink-soft:#928c7c;
+    --line:#343a44;
+    --accent:#4fb99f;
+    --accent-soft:rgba(79,185,159,0.16);
+    --warn:#e0a458;
+    --warn-soft:rgba(224,164,88,0.14);
+    --error:#e2685a;
+    --error-soft:rgba(226,104,90,0.14);
+    --textarea-bg:#14171c;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    background:var(--paper);
+    color:var(--ink);
+    font-family:var(--mono);
+    padding:32px 20px 60px;
+    transition:background 0.15s ease, color 0.15s ease;
+  }
+  .wrap{max-width:820px;margin:0 auto;}
+
+  .topbar{
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    gap:16px;
+    flex-wrap:wrap;
+    margin-bottom:20px;
+  }
+  h1{
+    font-family:var(--mono);
+    font-size:1.4rem;
+    letter-spacing:-0.02em;
+    margin:0;
+    display:flex;
+    align-items:baseline;
+    gap:10px;
+  }
+  h1 .bar{color:var(--accent);}
+
+  .intro{
+    margin:0 0 16px;
+    color:var(--ink-soft);
+    font-size:0.82rem;
+    line-height:1.6;
+  }
+  .warning-box{
+    margin:0 0 24px;
+    padding:12px 14px;
+    border-radius:8px;
+    background:var(--warn-soft);
+    border:1px solid var(--warn);
+    color:var(--warn);
+    font-size:0.8rem;
+    line-height:1.6;
+  }
+
+  .theme-toggle{
+    display:flex;
+    border:1px solid var(--line);
+    border-radius:8px;
+    overflow:hidden;
+    flex-shrink:0;
+  }
+  .theme-btn{
+    font-family:var(--mono);
+    font-size:0.75rem;
+    padding:8px 12px;
+    border:none;
+    background:var(--panel);
+    color:var(--ink-soft);
+    cursor:pointer;
+    border-right:1px solid var(--line);
+  }
+  .theme-btn:last-child{border-right:none;}
+  .theme-btn.active{background:var(--accent);color:#fff;}
+  .theme-btn:hover:not(.active){filter:brightness(0.97);}
+
+  .panel{
+    background:var(--panel);
+    border:1px solid var(--line);
+    border-radius:10px;
+    padding:14px;
+    display:flex;
+    flex-direction:column;
+    margin-bottom:20px;
+  }
+  .panel-head{
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    margin-bottom:10px;
+    gap:8px;
+    flex-wrap:wrap;
+  }
+  .panel-head label{font-size:0.75rem;text-transform:uppercase;letter-spacing:0.06em;color:var(--ink-soft);}
+  .panel.dragover{
+    border-color:var(--accent);
+    background:var(--accent-soft);
+  }
+
+  .field{
+    margin-bottom:12px;
+  }
+  .field:last-child{margin-bottom:0;}
+  .field label{
+    display:block;
+    font-size:0.72rem;
+    text-transform:uppercase;
+    letter-spacing:0.05em;
+    color:var(--ink-soft);
+    margin-bottom:5px;
+  }
+  input[type=text], input[type=number]{
+    width:100%;
+    padding:8px 10px;
+    border:1px solid var(--line);
+    border-radius:6px;
+    background:var(--textarea-bg);
+    font-family:var(--mono);
+    font-size:0.85rem;
+    color:var(--ink);
+  }
+  input[type=text]:focus, input[type=number]:focus{outline:2px solid var(--accent);outline-offset:1px;}
+
+  textarea{
+    width:100%;
+    min-height:140px;
+    resize:vertical;
+    border:1px solid var(--line);
+    border-radius:6px;
+    padding:10px;
+    font-family:var(--mono);
+    font-size:0.82rem;
+    line-height:1.5;
+    background:var(--textarea-bg);
+    color:var(--ink);
+  }
+  textarea:focus{outline:2px solid var(--accent);outline-offset:1px;}
+  textarea[readonly]{cursor:text;}
+
+  .hint{font-size:0.74rem;color:var(--ink-soft);margin-top:6px;line-height:1.5;}
+
+  .fileline{
+    display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:10px;
+  }
+  .fileline input[type=file]{font-size:0.78rem;font-family:var(--mono);color:var(--ink);flex:1;min-width:180px;}
+
+  .actions{
+    display:flex;gap:10px;margin-top:6px;flex-wrap:wrap;align-items:center;
+  }
+  button{
+    font-family:var(--mono);
+    font-size:0.85rem;
+    padding:10px 18px;
+    border-radius:6px;
+    border:1px solid var(--ink);
+    background:var(--ink);
+    color:var(--paper);
+    cursor:pointer;
+  }
+  button.secondary{
+    background:transparent;
+    color:var(--ink);
+    border:1px solid var(--line);
+  }
+  button.accent{
+    background:var(--accent);
+    border-color:var(--accent);
+    color:#fff;
+    font-weight:600;
+  }
+  button:disabled{opacity:0.4;cursor:not-allowed;}
+  button:hover:not(:disabled){filter:brightness(1.08);}
+
+  .msg{
+    margin-top:14px;
+    padding:10px 12px;
+    border-radius:6px;
+    font-size:0.85rem;
+    font-family:var(--mono);
+    display:none;
+  }
+  .msg.warn{display:block;background:var(--warn-soft);color:var(--warn);border:1px solid var(--warn);}
+  .msg.error{display:block;background:var(--error-soft);color:var(--error);border:1px solid var(--error);}
+  .msg.ok{display:block;background:var(--accent-soft);color:var(--accent);border:1px solid var(--accent);}
+
+  .log-panel{
+    margin-top:16px;
+    border:1px solid var(--line);
+    border-radius:8px;
+    background:var(--textarea-bg);
+    padding:12px 14px;
+    font-size:0.78rem;
+    line-height:1.7;
+    color:var(--ink-soft);
+    max-height:220px;
+    overflow-y:auto;
+    display:none;
+  }
+  .log-panel.visible{display:block;}
+  .log-panel .ok-line{color:var(--accent);}
+  .log-panel .err-line{color:var(--error);}
+  .progress-bar-outer{
+    width:100%;height:6px;border-radius:4px;background:var(--line);overflow:hidden;margin:4px 0 8px;
+  }
+  .progress-bar-inner{
+    height:100%;background:var(--accent);width:0%;transition:width .15s linear;
+  }
+
+  .fallback-panel{
+    margin-top:16px;
+    padding:14px;
+    border-radius:8px;
+    border:1px solid var(--accent);
+    background:var(--accent-soft);
+    display:none;
+  }
+  .fallback-panel.visible{display:block;}
+  .fallback-panel p{margin:0 0 10px;color:var(--ink);font-size:0.82rem;line-height:1.6;}
+  .fallback-panel textarea{background:var(--textarea-bg);min-height:130px;font-size:0.76rem;}
+
+  footer{margin-top:36px;color:var(--ink-soft);font-size:0.78rem;line-height:1.6;}
+  footer code{font-family:var(--mono);background:var(--accent-soft);padding:1px 5px;border-radius:4px;color:var(--accent);}
+  footer a{color:var(--accent);}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="topbar">
+    <h1>Lyrics <span class="bar">/</span> LRCLIB</h1>
+    <div class="theme-toggle" role="group" aria-label="Theme">
+      <button class="theme-btn" data-mode="system">System</button>
+      <button class="theme-btn" data-mode="light">Light</button>
+      <button class="theme-btn" data-mode="dark">Dark</button>
+    </div>
+  </div>
+
+  <p class="intro">
+    Fill in the track details and lyrics, then publish straight to the public LRCLIB database.<br>
+    Everything except the final publish step is processed on your browser — no cookies used either way.
+  </p>
+  <div class="warning-box">
+    ⚠️ LRCLIB's public API has no way to delete or take down lyrics once they're published — there is no "undo". Double-check the track details, lyrics and timing carefully before publishing.
+  </div>
+
+  <div class="panel" id="trackPanel">
+    <div class="panel-head"><label>Track details</label></div>
+    <div class="field">
+      <label>Track name *</label>
+      <input type="text" id="trackName" placeholder="Song title">
+    </div>
+    <div class="field">
+      <label>Artist name *</label>
+      <input type="text" id="artistName" placeholder="Artist">
+    </div>
+    <div class="field">
+      <label>Album name *</label>
+      <input type="text" id="albumName" placeholder="Album">
+    </div>
+    <div class="field">
+      <label>Duration (seconds) *</label>
+      <input type="number" id="duration" min="0" step="1" placeholder="e.g. 215">
+    </div>
+  </div>
+
+  <div class="panel" id="lyricsPanel">
+    <div class="panel-head"><label>Lyrics</label></div>
+    <div class="fileline" style="margin-top:0;margin-bottom:10px;">
+      <input type="file" id="lyricsFileInput" accept=".ttml,.lrc,.elrc,.yaml,.yml,.txt">
+    </div>
+    <div class="hint" style="margin-top:0;margin-bottom:12px;">Drop or choose an existing lyrics file to prefill both fields below, or just paste/type directly.</div>
+
+    <div class="field">
+      <label>Plain lyrics</label>
+      <textarea id="plainLyricsText" placeholder="Plain lyrics text, one line each…"></textarea>
+    </div>
+    <div class="field" style="margin-top:12px;">
+      <label>Synced lyrics (classic LRC only — no word-by-word)</label>
+      <textarea id="syncedLyricsText" placeholder="[00:12.00]Line one&#10;[00:17.20]Line two…"></textarea>
+    </div>
+    <div class="hint">Leave both fields empty to mark this track as instrumental.</div>
+  </div>
+
+  <div class="panel" id="proxyPanel">
+    <div class="panel-head"><label>CORS proxy (optional, but needed to actually publish)</label></div>
+    <div class="field">
+      <input type="text" id="corsProxy" placeholder="e.g. https://corsproxy.io/?url=  (leave empty to try a direct connection first)">
+    </div>
+    <div class="hint">
+      LRCLIB's server blocks the publish request from browsers directly (see the details panel below the button).
+      A proxy re-sends the request from a server instead of your browser, sidestepping that block. Paste the proxy's URL
+      prefix here — it gets your target URL appended and encoded onto the end.
+    </div>
+    <details style="margin-top:10px;">
+      <summary style="cursor:pointer;font-size:0.78rem;color:var(--ink-soft);">Where do I get a proxy?</summary>
+      <div class="hint" style="margin-top:8px;">
+        <b>Quick test:</b> try <code>https://corsproxy.io/?url=</code> — free, no signup, but only works from certain
+        origins (localhost, GitHub Pages, CodePen, StackBlitz, etc.) unless you buy a plan; may not work if you just
+        opened this file directly from disk.<br><br>
+        <b>Permanent, free, your own:</b> deploy a tiny Cloudflare Worker (2 minutes, free tier is plenty):
+        <ol style="margin:8px 0 0;padding-left:18px;">
+          <li>Go to <a href="https://workers.cloudflare.com" target="_blank" rel="noopener">workers.cloudflare.com</a> and create a new Worker</li>
+          <li>Replace its code with the snippet below, then Deploy</li>
+          <li>Copy your Worker's URL and paste it here as <code>https://your-worker.workers.dev/?url=</code></li>
+        </ol>
+      </div>
+      <textarea id="workerSnippet" readonly style="margin-top:8px;min-height:220px;font-size:0.74rem;"></textarea>
+      <div class="fileline">
+        <button class="secondary" id="copyWorkerBtn">Copy Worker code</button>
+      </div>
+    </details>
+  </div>
+
+  <div class="actions">
+    <button class="accent" id="publishBtn">Publish to LRCLIB →</button>
+    <button class="secondary" id="cancelBtn" style="display:none;">Cancel</button>
+  </div>
+
+  <div class="msg" id="mainMsg"></div>
+
+  <div class="progress-bar-outer" id="progressOuter" style="display:none;">
+    <div class="progress-bar-inner" id="progressInner"></div>
+  </div>
+
+  <div class="log-panel" id="logPanel"></div>
+
+  <div class="fallback-panel" id="fallbackPanel">
+    <p>
+      <b>LRCLIB's server blocks this request from browsers</b> (its CORS policy doesn't allow the
+      <code>X-Publish-Token</code> header from web pages) — this can't be fixed from this tool, only by LRCLIB.
+      The proof-of-work challenge above <i>was</i> solved successfully though, so you can complete the publish
+      yourself by running this command in a terminal (needs <code>curl</code>):
+    </p>
+    <textarea id="fallbackCurl" readonly></textarea>
+    <div class="fileline">
+      <button class="secondary" id="copyFallbackBtn">Copy command</button>
+    </div>
+  </div>
+
+  <footer>
+    Uses LRCLIB's public, unofficial, experimental API (<code>lrclib.net/api</code>) — no API key required, but be considerate of their rate limits.<br>
+    Supported lyrics import formats: <code>.lrc</code> <code>.elrc</code> <code>.ttml</code> <code>.lyricsfile.yaml</code>
+    <br><br>
+    <a href="https://github.com/NimiGames68/lyrics" target="_blank" rel="noopener">Source code</a>
+  </footer>
+
+</div>
+
+<script>
+(function(){
+
+  const DEFAULT_USER_AGENT = 'LyricsToolsPublisher/1.0 (https://github.com/NimiGames68/lyrics)';
+
+  // ---------- theme ----------
+
+  const themeButtons = document.querySelectorAll('.theme-btn');
+  let themeMode = 'system';
+  function effectiveTheme(){
+    if (themeMode === 'system') return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+    return themeMode;
+  }
+  function applyTheme(){
+    document.documentElement.setAttribute('data-theme', effectiveTheme());
+    themeButtons.forEach(b => b.classList.toggle('active', b.dataset.mode === themeMode));
+  }
+  themeButtons.forEach(b => b.addEventListener('click', () => { themeMode = b.dataset.mode; applyTheme(); }));
+  window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { if (themeMode === 'system') applyTheme(); });
+  applyTheme();
+
+  // ---------- time utilities ----------
+
+  function parseTimeToMs(str){
+    const parts = String(str).trim().split(':');
+    let seconds = 0;
+    for (const p of parts){ seconds = seconds*60 + parseFloat(p); }
+    return Math.round(seconds*1000);
+  }
+  // LRCLIB / standard LRC uses 2-digit centiseconds: [mm:ss.xx]
+  function lrcTimeCS(ms){
+    ms = Math.max(0, Math.round(ms));
+    const m = Math.floor(ms/60000);
+    const s = Math.floor((ms%60000)/1000);
+    const cs = Math.floor((ms%1000)/10);
+    return String(m).padStart(2,'0')+':'+String(s).padStart(2,'0')+'.'+String(cs).padStart(2,'0');
+  }
+
+  // ---------- format detection & parsing (ported from the converter) ----------
+
+  function detectLRCSubtype(text){
+    if (/<\d{1,3}:\d{2}[.:]\d{2,3}>/.test(text)) return 'lrc-enhanced';
+    if (/\[\d{1,3}:\d{2}[.:]\d{2,3}\]/.test(text)) return 'lrc-classic';
+    return 'lrc-simple';
+  }
+  function detectTTMLSubtype(text){
+    if (/<span[\s>]/.test(text)) return 'ttml-word';
+    if (/<p[^>]*\bbegin=/.test(text)) return 'ttml-line';
+    return 'ttml-plain';
+  }
+  function detectFormat(text, filename){
+    const fn = (filename||'').toLowerCase();
+    if (fn.endsWith('.elrc')) return 'lrc-enhanced';
+    if (fn.endsWith('.ttml')) return detectTTMLSubtype(text);
+    if (fn.endsWith('.lyricsfile.yaml') || fn.endsWith('.yaml') || fn.endsWith('.yml')) return 'yaml';
+    if (fn.endsWith('.lrc')) return detectLRCSubtype(text);
+    const trimmed = text.trim();
+    if (!trimmed) return 'plain';
+    if (trimmed.startsWith('<?xml') || /^<tt[\s>]/.test(trimmed)) return detectTTMLSubtype(trimmed);
+    if (/^version:\s*['"]?1\.0/m.test(trimmed) || /^metadata:/m.test(trimmed)) return 'yaml';
+    if (/\[\d{1,3}:\d{2}[.:]\d{2,3}\]/.test(trimmed)) return detectLRCSubtype(trimmed);
+    return 'lrc-simple';
+  }
+
+  function parseTTML(xml){
+    const doc = new DOMParser().parseFromString(xml, 'application/xml');
+    if (doc.querySelector('parsererror')) throw new Error('Invalid XML — check the TTML file.');
+    const ps = Array.from(doc.getElementsByTagName('p'));
+    if (!ps.length) throw new Error('No <p> lines found in the TTML.');
+    const anyTimed = ps.some(p => p.getAttribute('begin') !== null);
+    if (!anyTimed){
+      const divs = Array.from(doc.getElementsByTagName('div'));
+      let stanzas;
+      if (divs.length){
+        stanzas = divs.map(div => Array.from(div.getElementsByTagName('p')).map(p => p.textContent.trim()).join('\n'));
+      } else {
+        stanzas = [ ps.map(p => p.textContent.trim()).join('\n') ];
+      }
+      return { lines:null, plain: stanzas.filter(s => s.length).join('\n\n') };
+    }
+    const lines = [];
+    for (const p of ps){
+      const begin = p.getAttribute('begin');
+      if (begin === null) continue;
+      const spans = Array.from(p.getElementsByTagName('span'));
+      if (spans.length > 0){
+        const wordTexts = spans.map(s => s.textContent.trim());
+        lines.push({ startMs: parseTimeToMs(begin), text: wordTexts.join(' '), words: true });
+      } else {
+        lines.push({ startMs: parseTimeToMs(begin), text: p.textContent.trim() });
+      }
+    }
+    if (!lines.length) throw new Error('No <p> lines found in the TTML.');
+    return { lines, plain:null };
+  }
+
+  function parseLRC(text){
+    const rawLines = text.split(/\r?\n/);
+    const lines = [];
+    const isEnhanced = /<\d{1,3}:\d{2}[.:]\d{2,3}>/.test(text);
+    const tagRe = /^\[([0-9:.]+)\]/;
+    for (const raw of rawLines){
+      let rest = raw;
+      const tags = [];
+      let m;
+      while ((m = tagRe.exec(rest))){ tags.push(m[1]); rest = rest.slice(m[0].length); }
+      if (tags.length === 0) continue;
+      let lineText = rest.replace(/\r$/,'');
+      let hadWords = false;
+      if (isEnhanced && /<\d{1,3}:\d{2}[.:]\d{2,3}>/.test(rest)){
+        hadWords = true;
+        lineText = rest.replace(/<\d{1,3}:\d{2}[.:]\d{2,3}>/g,'').trim();
+      }
+      for (const tag of tags){
+        lines.push({ startMs: parseTimeToMs(tag), text: lineText, words: hadWords || undefined });
+      }
+    }
+    if (!lines.length) throw new Error('No [mm:ss.xxx] timestamps found in the LRC file.');
+    lines.sort((a,b)=>a.startMs-b.startMs);
+    return { lines, plain:null };
+  }
+
+  function parsePlain(text){
+    return { lines:null, plain: text.replace(/\r\n/g,'\n').replace(/\n+$/,'') };
+  }
+
+  function parseYAML(text){
+    if (typeof jsyaml === 'undefined') throw new Error('YAML library failed to load — check your internet connection.');
+    const data = jsyaml.load(text);
+    if (!data || typeof data !== 'object') throw new Error('Invalid YAML — could not parse this file.');
+    const lines = (data.lines || []).map(l => ({
+      startMs: l.start_ms, text: l.text, words: (l.words && l.words.length) || undefined
+    }));
+    return { lines: lines.length ? lines : null, plain: data.plain || null };
+  }
+
+  function parseByFormat(fmt, text){
+    switch(fmt){
+      case 'ttml-line':
+      case 'ttml-word':
+      case 'ttml-plain': return parseTTML(text);
+      case 'yaml':
+      case 'yaml-word':
+      case 'yaml-synced':
+      case 'yaml-plain': return parseYAML(text);
+      case 'lrc-classic':
+      case 'lrc-enhanced': return parseLRC(text);
+      case 'lrc-simple': return parsePlain(text);
+      default: return parsePlain(text);
+    }
+  }
+
+  const LYRICS_EXT = ['.ttml', '.lrc', '.elrc', '.yaml', '.yml', '.txt'];
+  function isLikelyTextFile(file){
+    const name = file.name.toLowerCase();
+    const extOk = LYRICS_EXT.some(ext => name.endsWith(ext));
+    const type = file.type || '';
+    const looksBinary = /^(image|audio|video)\//.test(type) || type === 'application/octet-stream' || type === 'application/pdf' || type.startsWith('application/zip');
+    return extOk && !looksBinary;
+  }
+
+  // ---------- DOM refs ----------
+
+  const trackName = document.getElementById('trackName');
+  const artistName = document.getElementById('artistName');
+  const albumName = document.getElementById('albumName');
+  const duration = document.getElementById('duration');
+  const lyricsFileInput = document.getElementById('lyricsFileInput');
+  const plainLyricsText = document.getElementById('plainLyricsText');
+  const syncedLyricsText = document.getElementById('syncedLyricsText');
+  const publishBtn = document.getElementById('publishBtn');
+  const cancelBtn = document.getElementById('cancelBtn');
+  const mainMsg = document.getElementById('mainMsg');
+  const progressOuter = document.getElementById('progressOuter');
+  const progressInner = document.getElementById('progressInner');
+  const logPanel = document.getElementById('logPanel');
+  const fallbackPanel = document.getElementById('fallbackPanel');
+  const fallbackCurl = document.getElementById('fallbackCurl');
+  const copyFallbackBtn = document.getElementById('copyFallbackBtn');
+  const corsProxy = document.getElementById('corsProxy');
+  const workerSnippet = document.getElementById('workerSnippet');
+  const copyWorkerBtn = document.getElementById('copyWorkerBtn');
+
+  function showMsg(text, type){ mainMsg.className = 'msg ' + type; mainMsg.textContent = text; }
+  function clearMsg(){ mainMsg.className = 'msg'; mainMsg.textContent = ''; }
+  function log(text, cls){
+    logPanel.classList.add('visible');
+    const line = document.createElement('div');
+    if (cls) line.className = cls;
+    line.textContent = text;
+    logPanel.appendChild(line);
+    logPanel.scrollTop = logPanel.scrollHeight;
+  }
+  function clearLog(){ logPanel.innerHTML = ''; logPanel.classList.remove('visible'); }
+
+  // ---------- lyrics import (auto-downgrades TTML/Enhanced LRC to classic LRC) ----------
+
+  function handleLyricsFile(file){
+    if (!file){ log('No file received from the file picker/drop.', 'err-line'); return; }
+    log('Reading "' + file.name + '"…');
+    if (!isLikelyTextFile(file)){
+      showMsg("This doesn't look like a lyrics file — please upload .ttml, .lrc, .elrc, .yaml or .txt.", 'error');
+      log('Rejected "' + file.name + '": extension/type not recognized as a lyrics file.', 'err-line');
+      return;
+    }
+    const reader = new FileReader();
+    reader.onerror = () => {
+      showMsg('Could not read the file — please try again.', 'error');
+      log('FileReader error while reading "' + file.name + '".', 'err-line');
+    };
+    reader.onload = (e) => {
+      const text = e.target.result;
+      const fmt = detectFormat(text, file.name);
+      log('Detected format: ' + fmt);
+      let data;
+      try{
+        data = parseByFormat(fmt, text);
+      } catch(err){
+        showMsg('Error reading lyrics: ' + err.message, 'error');
+        log('Parse error: ' + err.message, 'err-line');
+        return;
+      }
+      if (data.lines && data.lines.length){
+        plainLyricsText.value = data.lines.map(l => l.text).join('\n');
+        syncedLyricsText.value = data.lines.map(l => '['+lrcTimeCS(l.startMs)+']'+l.text).join('\n');
+        const hadEnhancedOrWord = data.lines.some(l => l.words);
+        if (hadEnhancedOrWord){
+          showMsg('Imported "' + file.name + '" — word-by-word/enhanced timing was discarded and downgraded to line-synced LRC, since LRCLIB doesn\'t support it.', 'warn');
+        } else {
+          showMsg('Imported "' + file.name + '".', 'ok');
+        }
+      } else {
+        plainLyricsText.value = (data.plain || '').trim();
+        syncedLyricsText.value = '';
+        showMsg('Imported "' + file.name + '" as plain text — it had no timestamps, so the Synced Lyrics field was left empty.', 'warn');
+      }
+      log('Import finished successfully.', 'ok-line');
+    };
+    reader.readAsText(file);
+  }
+
+  lyricsFileInput.addEventListener('change', () => {
+    const file = lyricsFileInput.files[0];
+    handleLyricsFile(file);
+  });
+
+  function setupDropZone(panelEl, onFile){
+    let dragDepth = 0;
+    panelEl.addEventListener('dragover', (e) => e.preventDefault());
+    panelEl.addEventListener('dragenter', (e) => { e.preventDefault(); dragDepth++; panelEl.classList.add('dragover'); });
+    panelEl.addEventListener('dragleave', (e) => { e.preventDefault(); dragDepth = Math.max(0,dragDepth-1); if (dragDepth===0) panelEl.classList.remove('dragover'); });
+    panelEl.addEventListener('drop', (e) => {
+      e.preventDefault(); dragDepth = 0; panelEl.classList.remove('dragover');
+      const file = e.dataTransfer.files && e.dataTransfer.files[0];
+      handleLyricsFile(file);
+    });
+  }
+  setupDropZone(document.getElementById('lyricsPanel'), handleLyricsFile);
+
+  // ---------- proof-of-work solver: pure-JS SHA-256 running in parallel Web Workers ----------
+  // Ported from LRCGET's Rust implementation. Running in workers (instead of the main thread
+  // with setTimeout batches) avoids background-tab throttling and lets us use every CPU core.
+
+  const SOLVER_WORKER_SRC = `
+    function rotr(x,n){ return (x>>>n) | (x<<(32-n)); }
+    var K = new Uint32Array([
+      0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,
+      0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,
+      0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,
+      0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,
+      0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,
+      0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,
+      0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,
+      0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2
+    ]);
+    function sha256(bytes){
+      var h0=0x6a09e667,h1=0xbb67ae85,h2=0x3c6ef372,h3=0xa54ff53a,h4=0x510e527f,h5=0x9b05688c,h6=0x1f83d9ab,h7=0x5be0cd19;
+      var l = bytes.length;
+      var withOne = l+1;
+      var withLen = Math.ceil((withOne+8)/64)*64;
+      var msg = new Uint8Array(withLen);
+      msg.set(bytes);
+      msg[l] = 0x80;
+      var bitLen = l*8;
+      var dv = new DataView(msg.buffer);
+      dv.setUint32(withLen-4, bitLen >>> 0, false);
+      dv.setUint32(withLen-8, Math.floor(bitLen / 0x100000000), false);
+      var w = new Uint32Array(64);
+      for (var offset=0; offset<withLen; offset+=64){
+        for (var i=0;i<16;i++) w[i] = dv.getUint32(offset+i*4, false);
+        for (i=16;i<64;i++){
+          var s0 = rotr(w[i-15],7) ^ rotr(w[i-15],18) ^ (w[i-15]>>>3);
+          var s1 = rotr(w[i-2],17) ^ rotr(w[i-2],19) ^ (w[i-2]>>>10);
+          w[i] = (w[i-16] + s0 + w[i-7] + s1) | 0;
+        }
+        var a=h0,b=h1,c=h2,d=h3,e=h4,f=h5,g=h6,h=h7;
+        for (i=0;i<64;i++){
+          var S1 = rotr(e,6) ^ rotr(e,11) ^ rotr(e,25);
+          var ch = (e & f) ^ (~e & g);
+          var temp1 = (h + S1 + ch + K[i] + w[i]) | 0;
+          var S0 = rotr(a,2) ^ rotr(a,13) ^ rotr(a,22);
+          var maj = (a & b) ^ (a & c) ^ (b & c);
+          var temp2 = (S0 + maj) | 0;
+          h=g; g=f; f=e; e=(d+temp1)|0; d=c; c=b; b=a; a=(temp1+temp2)|0;
+        }
+        h0=(h0+a)|0; h1=(h1+b)|0; h2=(h2+c)|0; h3=(h3+d)|0;
+        h4=(h4+e)|0; h5=(h5+f)|0; h6=(h6+g)|0; h7=(h7+h)|0;
+      }
+      var out = new Uint8Array(32);
+      var outDv = new DataView(out.buffer);
+      outDv.setUint32(0,h0>>>0,false); outDv.setUint32(4,h1>>>0,false);
+      outDv.setUint32(8,h2>>>0,false); outDv.setUint32(12,h3>>>0,false);
+      outDv.setUint32(16,h4>>>0,false); outDv.setUint32(20,h5>>>0,false);
+      outDv.setUint32(24,h6>>>0,false); outDv.setUint32(28,h7>>>0,false);
+      return out;
+    }
+    function verifyNonceBytes(hashBytes, targetBytes){
+      if (hashBytes.length !== targetBytes.length) return false;
+      for (var i=0;i<hashBytes.length-1;i++){
+        if (hashBytes[i] > targetBytes[i]) return false;
+        if (hashBytes[i] < targetBytes[i]) return true;
+      }
+      return true;
+    }
+    var encoder = new TextEncoder();
+    var stopped = false;
+    self.onmessage = function(e){
+      if (e.data && e.data.cmd === 'stop'){ stopped = true; return; }
+      var prefix = e.data.prefix, target = e.data.target, stride = e.data.stride, chunkSize = e.data.chunkSize;
+      var nonce = e.data.startNonce;
+      var triedTotal = 0;
+      function burst(){
+        if (stopped) return;
+        for (var i=0;i<chunkSize;i++){
+          var h = sha256(encoder.encode(prefix + nonce));
+          if (verifyNonceBytes(h, target)){
+            postMessage({ type:'found', nonce: nonce });
+            return;
+          }
+          nonce += stride;
+          triedTotal++;
+        }
+        postMessage({ type:'progress', tried: triedTotal });
+        setTimeout(burst, 0);
+      }
+      burst();
+    };
+  `;
+
+  function hexToBytes(hex){
+    const bytes = new Uint8Array(hex.length/2);
+    for (let i=0;i<bytes.length;i++) bytes[i] = parseInt(hex.substr(i*2,2),16);
+    return bytes;
+  }
+
+  let activeWorkers = [];
+  let cancelCurrentSolve = null;
+
+  function stopWorkers(){
+    activeWorkers.forEach(w => { try{ w.postMessage({cmd:'stop'}); w.terminate(); }catch(e){} });
+    activeWorkers = [];
+  }
+
+  function solveChallengeParallel(prefix, targetHex, onProgress){
+    return new Promise((resolve, reject) => {
+      const target = hexToBytes(targetHex);
+      const blob = new Blob([SOLVER_WORKER_SRC], { type: 'application/javascript' });
+      const workerUrl = URL.createObjectURL(blob);
+      const N = Math.max(1, Math.min(8, navigator.hardwareConcurrency || 4));
+      const startTime = performance.now();
+      const triedByWorker = new Array(N).fill(0);
+      let settled = false;
+
+      log('Using ' + N + ' parallel worker(s) to solve the challenge…');
+      activeWorkers = [];
+
+      function finish(fn){
+        if (settled) return;
+        settled = true;
+        stopWorkers();
+        URL.revokeObjectURL(workerUrl);
+        cancelCurrentSolve = null;
+        fn();
+      }
+
+      for (let i=0;i<N;i++){
+        const w = new Worker(workerUrl);
+        activeWorkers.push(w);
+        w.onmessage = (e) => {
+          if (settled) return;
+          if (e.data.type === 'found'){
+            finish(() => resolve(e.data.nonce));
+          } else if (e.data.type === 'progress'){
+            triedByWorker[i] = e.data.tried;
+            const total = triedByWorker.reduce((a,b)=>a+b,0);
+            const elapsed = (performance.now()-startTime)/1000;
+            if (onProgress) onProgress(total, elapsed);
+          }
+        };
+        w.onerror = (err) => {
+          finish(() => reject(new Error('Worker error: ' + (err.message || 'unknown'))));
+        };
+        w.postMessage({ prefix: prefix, target: target, startNonce: i, stride: N, chunkSize: 20000 });
+      }
+
+      cancelCurrentSolve = () => finish(() => reject(new Error('Cancelled by user.')));
+    });
+  }
+
+  // ---------- LRCLIB API calls (with optional CORS-proxy fallback) ----------
+
+  const API_BASE = 'https://lrclib.net/api';
+
+  function buildUrl(path, proxyPrefix){
+    const target = API_BASE + path;
+    return proxyPrefix ? (proxyPrefix + encodeURIComponent(target)) : target;
+  }
+
+  async function rawFetch(url, options){
+    try{
+      return await fetch(url, options);
+    } catch(networkErr){
+      const err = new Error('Blocked before reaching the server (network error or CORS).');
+      err.isCorsLikely = true;
+      throw err;
+    }
+  }
+
+  async function requestChallenge(ua, proxyPrefix){
+    const res = await rawFetch(buildUrl('/request-challenge', proxyPrefix), {
+      method: 'POST',
+      headers: { 'X-User-Agent': ua }
+    });
+    if (!res.ok) throw new Error('request-challenge failed: HTTP ' + res.status);
+    return res.json();
+  }
+
+  async function publishLyrics(token, ua, payload, proxyPrefix){
+    const res = await rawFetch(buildUrl('/publish', proxyPrefix), {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-Publish-Token': token,
+        'X-User-Agent': ua
+      },
+      body: JSON.stringify(payload)
+    });
+    if (res.status === 201) return;
+    let body = null;
+    try{ body = await res.json(); } catch(e){}
+    if (res.status === 429){
+      const retryAfter = res.headers.get('Retry-After');
+      throw new Error('Rate limited by LRCLIB. Retry after ' + (retryAfter || '?') + ' seconds.');
+    }
+    throw new Error((body && body.message) || ('Publish failed: HTTP ' + res.status));
+  }
+
+  // Tries a direct request first; if that's blocked (CORS) and a proxy is configured, retries through it.
+  async function requestChallengeSmart(ua, proxyPrefix){
+    try{
+      return await requestChallenge(ua, null);
+    } catch(err){
+      if (err.isCorsLikely && proxyPrefix){
+        log('Direct request-challenge blocked — retrying through proxy…');
+        return await requestChallenge(ua, proxyPrefix);
+      }
+      throw err;
+    }
+  }
+
+  async function publishLyricsSmart(token, ua, payload, proxyPrefix){
+    try{
+      await publishLyrics(token, ua, payload, null);
+      return { usedProxy:false };
+    } catch(err){
+      if (err.isCorsLikely && proxyPrefix){
+        log('Direct publish blocked — retrying through proxy…');
+        await publishLyrics(token, ua, payload, proxyPrefix);
+        return { usedProxy:true };
+      }
+      throw err;
+    }
+  }
+
+  // ---------- shell helpers for the CORS fallback ----------
+
+  function shellSingleQuote(str){
+    return "'" + String(str).replace(/'/g, "'\\''") + "'";
+  }
+
+  function showFallback(token, ua, payload){
+    const cmd = 'curl -X POST ' + API_BASE + '/publish \\\n' +
+      '  -H "Content-Type: application/json" \\\n' +
+      '  -H "X-Publish-Token: ' + token + '" \\\n' +
+      '  -H "X-User-Agent: ' + ua + '" \\\n' +
+      '  -d ' + shellSingleQuote(JSON.stringify(payload));
+    fallbackCurl.value = cmd;
+    fallbackPanel.classList.add('visible');
+  }
+  copyFallbackBtn.addEventListener('click', () => {
+    navigator.clipboard.writeText(fallbackCurl.value).then(() => {
+      showMsg('Command copied to clipboard.', 'ok');
+    });
+  });
+
+  const WORKER_SNIPPET = [
+    'export default {',
+    '  async fetch(request) {',
+    '    const corsHeaders = {',
+    '      "Access-Control-Allow-Origin": "*",',
+    '      "Access-Control-Allow-Methods": "GET,HEAD,POST,OPTIONS",',
+    '      "Access-Control-Allow-Headers": "*",',
+    '      "Access-Control-Max-Age": "86400",',
+    '    };',
+    '    if (request.method === "OPTIONS") {',
+    '      return new Response(null, { headers: corsHeaders });',
+    '    }',
+    '    const url = new URL(request.url);',
+    '    const target = url.searchParams.get("url");',
+    '    if (!target) return new Response("Missing url param", { status: 400 });',
+    '    const init = {',
+    '      method: request.method,',
+    '      headers: request.headers,',
+    '      body: (request.method === "GET" || request.method === "HEAD") ? undefined : request.body,',
+    '    };',
+    '    const resp = await fetch(target, init);',
+    '    const newHeaders = new Headers(resp.headers);',
+    '    for (const [k, v] of Object.entries(corsHeaders)) newHeaders.set(k, v);',
+    '    return new Response(resp.body, { status: resp.status, headers: newHeaders });',
+    '  }',
+    '};'
+  ].join('\n');
+  workerSnippet.value = WORKER_SNIPPET;
+  copyWorkerBtn.addEventListener('click', () => {
+    navigator.clipboard.writeText(workerSnippet.value).then(() => {
+      showMsg('Worker code copied to clipboard.', 'ok');
+    });
+  });
+
+  // ---------- main publish flow ----------
+
+  function setBusy(busy){
+    publishBtn.disabled = busy;
+    cancelBtn.style.display = busy ? 'inline-block' : 'none';
+    [trackName, artistName, albumName, duration, plainLyricsText, syncedLyricsText, corsProxy].forEach(el => el.disabled = busy);
+  }
+
+  cancelBtn.addEventListener('click', () => {
+    if (cancelCurrentSolve) cancelCurrentSolve();
+  });
+
+  publishBtn.addEventListener('click', async () => {
+    clearMsg();
+    clearLog();
+    fallbackPanel.classList.remove('visible');
+
+    const tName = trackName.value.trim();
+    const aName = artistName.value.trim();
+    const alName = albumName.value.trim();
+    const dur = parseInt(duration.value, 10);
+    const plain = plainLyricsText.value;
+    const synced = syncedLyricsText.value;
+    const ua = DEFAULT_USER_AGENT;
+    const proxyPrefix = corsProxy.value.trim();
+
+    if (!tName || !aName || !alName || !dur || dur <= 0){
+      showMsg('Track name, artist name, album name and a valid duration are all required.', 'error');
+      return;
+    }
+    if (synced.trim() && /<\d{1,3}:\d{2}[.:]\d{2,3}>/.test(synced)){
+      showMsg('Synced lyrics contain word-by-word (enhanced) timing tags, which LRCLIB does not support. Remove the inline <mm:ss.xx> tags first.', 'error');
+      return;
+    }
+    if (!plain.trim() && !synced.trim()){
+      log('Both lyrics fields are empty — publishing as instrumental.');
+    }
+
+    setBusy(true);
+    progressOuter.style.display = 'block';
+    progressInner.style.width = '0%';
+
+    try{
+      log('Requesting challenge from LRCLIB…');
+      const challenge = await requestChallengeSmart(ua, proxyPrefix);
+      log('Challenge received. Solving proof-of-work…');
+
+      const nonce = await solveChallengeParallel(challenge.prefix, challenge.target, (n, elapsed) => {
+        const rate = elapsed > 0 ? Math.round(n/elapsed) : 0;
+        log('Tried ' + n.toLocaleString() + ' nonces (' + rate.toLocaleString() + ' h/s, ' + elapsed.toFixed(1) + 's elapsed)…');
+        const pct = Math.min(95, (n / 2000000) * 100);
+        progressInner.style.width = pct + '%';
+      });
+
+      progressInner.style.width = '100%';
+      log('Solved! nonce = ' + nonce, 'ok-line');
+
+      const token = challenge.prefix + ':' + nonce;
+      const payload = {
+        trackName: tName, artistName: aName, albumName: alName, duration: dur,
+        plainLyrics: plain, syncedLyrics: synced
+      };
+
+      log('Publishing lyrics to LRCLIB…');
+      try{
+        const result = await publishLyricsSmart(token, ua, payload, proxyPrefix);
+        log('Published successfully' + (result.usedProxy ? ' (via proxy)' : '') + '!', 'ok-line');
+        showMsg('✅ Lyrics published to LRCLIB successfully!', 'ok');
+      } catch(pubErr){
+        if (pubErr.isCorsLikely){
+          log('Blocked by CORS' + (proxyPrefix ? ' (proxy also failed)' : ' — no proxy configured') + '. Showing manual fallback command.', 'err-line');
+          showMsg('The proof-of-work was solved, but the publish request was blocked' + (proxyPrefix ? ' even through the proxy' : ' (no proxy configured above)') + '. Use the command below instead.', 'warn');
+          showFallback(token, ua, payload);
+        } else {
+          throw pubErr;
+        }
+      }
+    } catch(err){
+      log('Error: ' + err.message, 'err-line');
+      showMsg(err.message || 'Something went wrong.', 'error');
+    } finally{
+      setBusy(false);
+      progressOuter.style.display = 'none';
+    }
+  });
+
+})();
+</script>
+</body>
+</html>

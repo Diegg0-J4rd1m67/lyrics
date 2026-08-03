@@ -1,0 +1,813 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Lyrics Converter — TTML · LRC · lyricsfile.yaml</title>
+<script src="https://nocdnbs.private.coffee/ajax/libs/js-yaml/4.1.0/js-yaml.min.js"></script>
+<link rel="stylesheet" href="https://googledonts.private.coffee/css?family=JetBrains+Mono:400,500,700">
+<style>
+  :root{
+    --paper:#f6f3ec;
+    --panel:#ffffff;
+    --ink:#242019;
+    --ink-soft:#6b6255;
+    --line:#e2dccc;
+    --accent:#1f6f5c;
+    --accent-soft:#dcece7;
+    --warn:#9a5a1f;
+    --warn-soft:#f5e6d3;
+    --error:#a02f22;
+    --error-soft:#fbe3e0;
+    --mono: "JetBrains Mono", "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+    --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+    --textarea-bg:#fffdf9;
+  }
+  :root[data-theme="dark"]{
+    --paper:#171a1f;
+    --panel:#20242b;
+    --ink:#e9e5d8;
+    --ink-soft:#928c7c;
+    --line:#343a44;
+    --accent:#4fb99f;
+    --accent-soft:rgba(79,185,159,0.16);
+    --warn:#e0a458;
+    --warn-soft:rgba(224,164,88,0.14);
+    --error:#e2685a;
+    --error-soft:rgba(226,104,90,0.14);
+    --textarea-bg:#14171c;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    background:var(--paper);
+    color:var(--ink);
+    font-family:var(--mono);
+    padding:32px 20px 60px;
+    transition:background 0.15s ease, color 0.15s ease;
+  }
+  .wrap{max-width:1080px;margin:0 auto;}
+
+  .topbar{
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    gap:16px;
+    flex-wrap:wrap;
+    margin-bottom:20px;
+  }
+  h1{
+    font-family:var(--mono);
+    font-size:1.4rem;
+    letter-spacing:-0.02em;
+    margin:0;
+    display:flex;
+    align-items:baseline;
+    gap:10px;
+  }
+  h1 .bar{color:var(--accent);}
+
+  .intro{
+    margin:0 0 24px;
+    color:var(--ink-soft);
+    font-size:0.82rem;
+    line-height:1.6;
+  }
+
+  .theme-toggle{
+    display:flex;
+    border:1px solid var(--line);
+    border-radius:8px;
+    overflow:hidden;
+    flex-shrink:0;
+  }
+  .theme-btn{
+    font-family:var(--mono);
+    font-size:0.75rem;
+    padding:8px 12px;
+    border:none;
+    background:var(--panel);
+    color:var(--ink-soft);
+    cursor:pointer;
+    border-right:1px solid var(--line);
+  }
+  .theme-btn:last-child{border-right:none;}
+  .theme-btn.active{background:var(--accent);color:#fff;}
+  .theme-btn:hover:not(.active){filter:brightness(0.97);}
+
+  .grid{
+    display:grid;
+    grid-template-columns:1fr 1fr;
+    gap:20px;
+  }
+  @media (max-width:820px){ .grid{grid-template-columns:1fr;} }
+
+  .panel{
+    background:var(--panel);
+    border:1px solid var(--line);
+    border-radius:10px;
+    padding:14px;
+    display:flex;
+    flex-direction:column;
+  }
+  .panel-head{
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    margin-bottom:10px;
+    gap:8px;
+    flex-wrap:wrap;
+  }
+  .panel-head label{font-size:0.75rem;text-transform:uppercase;letter-spacing:0.06em;color:var(--ink-soft);}
+  select{
+    padding:6px 8px;
+    border:1px solid var(--line);
+    border-radius:6px;
+    background:var(--paper);
+    font-family:var(--mono);
+    font-size:0.8rem;
+    color:var(--ink);
+  }
+  .badge{
+    font-family:var(--mono);
+    font-size:0.72rem;
+    padding:3px 8px;
+    border-radius:20px;
+    background:var(--accent-soft);
+    color:var(--accent);
+    white-space:nowrap;
+  }
+  textarea{
+    width:100%;
+    flex:1;
+    min-height:340px;
+    resize:vertical;
+    border:1px solid var(--line);
+    border-radius:6px;
+    padding:10px;
+    font-family:var(--mono);
+    font-size:0.82rem;
+    line-height:1.5;
+    background:var(--textarea-bg);
+    color:var(--ink);
+  }
+  textarea:focus{outline:2px solid var(--accent);outline-offset:1px;}
+
+  .fileline{
+    display:flex;align-items:center;gap:10px;margin-top:10px;flex-wrap:wrap;
+  }
+  .fileline input[type=file]{font-size:0.78rem;font-family:var(--mono);color:var(--ink);}
+
+  .actions{
+    display:flex;gap:10px;margin-top:20px;flex-wrap:wrap;align-items:center;
+  }
+  button{
+    font-family:var(--mono);
+    font-size:0.85rem;
+    padding:10px 18px;
+    border-radius:6px;
+    border:1px solid var(--ink);
+    background:var(--ink);
+    color:var(--paper);
+    cursor:pointer;
+  }
+  button.secondary{
+    background:transparent;
+    color:var(--ink);
+    border:1px solid var(--line);
+  }
+  button.accent{
+    background:var(--accent);
+    border-color:var(--accent);
+    color:#fff;
+    font-weight:600;
+  }
+  button:disabled{opacity:0.4;cursor:not-allowed;}
+  button:hover:not(:disabled){filter:brightness(1.08);}
+
+  .msg{
+    margin-top:14px;
+    padding:10px 12px;
+    border-radius:6px;
+    font-size:0.85rem;
+    font-family:var(--mono);
+    display:none;
+  }
+  .msg.warn{display:block;background:var(--warn-soft);color:var(--warn);border:1px solid var(--warn);}
+  .msg.error{display:block;background:var(--error-soft);color:var(--error);border:1px solid var(--error);}
+  .msg.ok{display:block;background:var(--accent-soft);color:var(--accent);border:1px solid var(--accent);}
+
+  footer{margin-top:36px;color:var(--ink-soft);font-size:0.78rem;line-height:1.6;}
+  footer code{font-family:var(--mono);background:var(--accent-soft);padding:1px 5px;border-radius:4px;color:var(--accent);}
+  footer a{color:var(--accent);}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="topbar">
+    <h1>Lyrics <span class="bar">/</span> Converter</h1>
+    <div class="theme-toggle" role="group" aria-label="Theme">
+      <button class="theme-btn" data-mode="system">System</button>
+      <button class="theme-btn" data-mode="light">Light</button>
+      <button class="theme-btn" data-mode="dark">Dark</button>
+    </div>
+  </div>
+
+  <p class="intro">
+    Convert lyric formats to other lyric formats with ease.<br>
+    No lyrics are ever sent anywhere, all this is processed on the browser.<br>
+    Note that if close this tab content will be lost since this website does not use any cookies.
+  </p>
+
+  <div class="grid">
+
+    <div class="panel">
+      <div class="panel-head">
+        <label>Input</label>
+        <select id="inputFormat">
+          <option value="auto">Auto-detect</option>
+          <option value="lrc-simple">LRC</option>
+          <option value="lrc-classic">LRC Synced</option>
+          <option value="lrc-enhanced">Enhanced LRC</option>
+          <option value="ttml-plain">TTML</option>
+          <option value="ttml-line">Synced TTML</option>
+          <option value="ttml-word">Word-by-Word TTML</option>
+          <option value="yaml-word">.lyricsfile.yaml</option>
+          <option value="yaml-synced">.lyricsfile.yaml (Synced)</option>
+          <option value="yaml-plain">.lyricsfile.yaml (plain)</option>
+        </select>
+      </div>
+      <textarea id="inputText" placeholder="Paste your lyrics here, or upload a file below…"></textarea>
+      <div class="fileline">
+        <input type="file" id="fileInput" accept=".ttml,.lrc,.elrc,.yaml,.yml,.txt">
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-head">
+        <label>Output</label>
+        <select id="outputFormat">
+          <option value="lrc-simple">LRC</option>
+          <option value="lrc-classic">LRC Synced</option>
+          <option value="lrc-enhanced">Enhanced LRC</option>
+          <option value="ttml-plain">TTML</option>
+          <option value="ttml-line">Synced TTML</option>
+          <option value="ttml-word">Word-by-Word TTML</option>
+          <option value="yaml-word">.lyricsfile.yaml</option>
+          <option value="yaml-synced">.lyricsfile.yaml (Synced)</option>
+          <option value="yaml-plain">.lyricsfile.yaml (plain)</option>
+        </select>
+      </div>
+      <textarea id="outputText" placeholder="Result will appear here…" readonly></textarea>
+      <div class="fileline">
+        <button class="secondary" id="copyBtn" disabled>Copy</button>
+        <button class="secondary" id="downloadBtn" disabled>Download file</button>
+      </div>
+    </div>
+
+  </div>
+
+  <div class="actions">
+    <button class="accent" id="convertBtn">Convert →</button>
+    <button class="secondary" id="clearBtn">Clear</button>
+  </div>
+
+  <div class="msg" id="msgBox"></div>
+
+  <footer>
+    Supported formats: <code>.lrc</code> <code>.elrc</code> <code>.ttml</code> <code>.lyricsfile.yaml</code>
+    <br><br>
+    <a href="https://github.com/NimiGames68/lyrics" target="_blank" rel="noopener">Source code</a>
+  </footer>
+
+</div>
+
+<script>
+(function(){
+
+  // ---------- theme ----------
+
+  const themeButtons = document.querySelectorAll('.theme-btn');
+  let themeMode = 'system';
+
+  function effectiveTheme(){
+    if (themeMode === 'system') return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+    return themeMode;
+  }
+  function applyTheme(){
+    document.documentElement.setAttribute('data-theme', effectiveTheme());
+    themeButtons.forEach(b => b.classList.toggle('active', b.dataset.mode === themeMode));
+  }
+  themeButtons.forEach(b => b.addEventListener('click', () => { themeMode = b.dataset.mode; applyTheme(); }));
+  window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { if (themeMode === 'system') applyTheme(); });
+  applyTheme();
+
+  // ---------- time utilities ----------
+
+  function parseTimeToMs(str){
+    const parts = String(str).trim().split(':');
+    let seconds = 0;
+    for (const p of parts){ seconds = seconds*60 + parseFloat(p); }
+    return Math.round(seconds*1000);
+  }
+
+  function lrcTime(ms){
+    ms = Math.max(0, Math.round(ms));
+    const m = Math.floor(ms/60000);
+    const s = Math.floor((ms%60000)/1000);
+    const msPart = ms%1000;
+    return String(m).padStart(2,'0')+':'+String(s).padStart(2,'0')+'.'+String(msPart).padStart(3,'0');
+  }
+
+  function ttmlTime(ms){
+    ms = Math.max(0, Math.round(ms));
+    const m = Math.floor(ms/60000);
+    const s = Math.floor((ms%60000)/1000);
+    const msPart = ms%1000;
+    return m+':'+String(s).padStart(2,'0')+'.'+String(msPart).padStart(3,'0');
+  }
+
+  function escXml(s){
+    return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  }
+
+  function escYamlStr(s){
+    return "'" + String(s==null?'':s).replace(/'/g,"''") + "'";
+  }
+
+  // ---------- format detection ----------
+
+  function detectLRCSubtype(text){
+    if (/<\d{1,3}:\d{2}[.:]\d{2,3}>/.test(text)) return 'lrc-enhanced';
+    if (/\[\d{1,3}:\d{2}[.:]\d{2,3}\]/.test(text)) return 'lrc-classic';
+    return 'lrc-simple';
+  }
+
+  function detectTTMLSubtype(text){
+    if (/<span[\s>]/.test(text)) return 'ttml-word';
+    if (/<p[^>]*\bbegin=/.test(text)) return 'ttml-line';
+    return 'ttml-plain';
+  }
+
+  function detectFormat(text, filename){
+    const fn = (filename||'').toLowerCase();
+    if (fn.endsWith('.elrc')) return 'lrc-enhanced';
+    if (fn.endsWith('.ttml')) return detectTTMLSubtype(text);
+    if (fn.endsWith('.lyricsfile.yaml') || fn.endsWith('.yaml') || fn.endsWith('.yml')) return 'yaml';
+    if (fn.endsWith('.lrc')) return detectLRCSubtype(text);
+
+    const trimmed = text.trim();
+    if (!trimmed) return 'plain';
+    if (trimmed.startsWith('<?xml') || /^<tt[\s>]/.test(trimmed)) return detectTTMLSubtype(trimmed);
+    if (/^version:\s*['"]?1\.0/m.test(trimmed) || /^metadata:/m.test(trimmed)) return 'yaml';
+    if (/\[\d{1,3}:\d{2}[.:]\d{2,3}\]/.test(trimmed)) return detectLRCSubtype(trimmed);
+    return 'lrc-simple';
+  }
+
+
+  // ---------- parsers ----------
+
+  function parseTTML(xml){
+    const doc = new DOMParser().parseFromString(xml, 'application/xml');
+    if (doc.querySelector('parsererror')) throw new Error('Invalid XML — check the TTML file.');
+    let title = '';
+    const titleEl = doc.getElementsByTagName('ttm:title')[0];
+    if (titleEl) title = titleEl.textContent.trim();
+
+    const ps = Array.from(doc.getElementsByTagName('p'));
+    if (!ps.length) throw new Error('No <p> lines found in the TTML.');
+
+    const anyTimed = ps.some(p => p.getAttribute('begin') !== null);
+
+    if (!anyTimed){
+      // Plain TTML (e.g. itunes:timing="None") — no begin/end at all, just text.
+      const divs = Array.from(doc.getElementsByTagName('div'));
+      let stanzas;
+      if (divs.length){
+        stanzas = divs.map(div => Array.from(div.getElementsByTagName('p')).map(p => p.textContent.trim()).join('\n'));
+      } else {
+        stanzas = [ ps.map(p => p.textContent.trim()).join('\n') ];
+      }
+      const plainText = stanzas.filter(s => s.length).join('\n\n');
+      return { title, artist:'', lines:null, plain: plainText };
+    }
+
+    const lines = [];
+    for (const p of ps){
+      const begin = p.getAttribute('begin');
+      if (begin === null) continue;
+      const end = p.getAttribute('end');
+      const spans = Array.from(p.getElementsByTagName('span'));
+      if (spans.length > 0){
+        const words = spans.map(s => ({
+          text: s.textContent.trim(),
+          startMs: parseTimeToMs(s.getAttribute('begin')),
+          endMs: s.getAttribute('end') ? parseTimeToMs(s.getAttribute('end')) : undefined
+        }));
+        lines.push({
+          startMs: parseTimeToMs(begin),
+          endMs: end ? parseTimeToMs(end) : undefined,
+          text: words.map(w=>w.text).join(' '),
+          words
+        });
+      } else {
+        lines.push({
+          startMs: parseTimeToMs(begin),
+          endMs: end ? parseTimeToMs(end) : undefined,
+          text: p.textContent.trim()
+        });
+      }
+    }
+    if (!lines.length) throw new Error('No <p> lines found in the TTML.');
+    return { title, artist:'', lines, plain:null };
+  }
+
+  function parseLRC(text){
+    const rawLines = text.split(/\r?\n/);
+    const lines = [];
+    const isEnhanced = /<\d{1,3}:\d{2}[.:]\d{2,3}>/.test(text);
+    const tagRe = /^\[([0-9:.]+)\]/;
+
+    for (const raw of rawLines){
+      let rest = raw;
+      const tags = [];
+      let m;
+      while ((m = tagRe.exec(rest))){
+        tags.push(m[1]);
+        rest = rest.slice(m[0].length);
+      }
+      if (tags.length === 0) continue;
+
+      let words;
+      let lineText = rest.replace(/\r$/,'');
+
+      if (isEnhanced && /<\d{1,3}:\d{2}[.:]\d{2,3}>/.test(rest)){
+        const parts = rest.split(/<(\d{1,3}:\d{2}[.:]\d{2,3})>/);
+        words = [];
+        let currentStart = parseTimeToMs(tags[0]);
+        for (let i=0;i<parts.length;i++){
+          if (i % 2 === 0){
+            const wtext = parts[i].trim();
+            if (wtext.length > 0 || i === 0) words.push({ text: wtext, startMs: currentStart });
+          } else {
+            currentStart = parseTimeToMs(parts[i]);
+          }
+        }
+        words = words.filter(w => w.text.length > 0);
+        for (let i=0;i<words.length-1;i++) words[i].endMs = words[i+1].startMs;
+        lineText = words.map(w=>w.text).join(' ');
+      }
+
+      for (const tag of tags){
+        lines.push({
+          startMs: parseTimeToMs(tag),
+          text: lineText,
+          words: words ? words.map(w=>({...w})) : undefined
+        });
+      }
+    }
+
+    if (!lines.length) throw new Error('No [mm:ss.xxx] timestamps found in the LRC file.');
+    lines.sort((a,b)=>a.startMs-b.startMs);
+    return { title:'', artist:'', lines, plain:null };
+  }
+
+  function parsePlain(text){
+    const clean = text.replace(/\r\n/g,'\n').replace(/\n+$/,'');
+    return { title:'', artist:'', lines:null, plain: clean };
+  }
+
+  function parseYAML(text){
+    if (typeof jsyaml === 'undefined') throw new Error('YAML library failed to load — check your internet connection.');
+    const data = jsyaml.load(text);
+    if (!data || typeof data !== 'object') throw new Error('Invalid YAML.');
+    const meta = data.metadata || {};
+    const lines = (data.lines || []).map(l => ({
+      startMs: l.start_ms,
+      endMs: l.end_ms,
+      text: l.text,
+      words: l.words ? l.words.map(w => ({
+        text: (w.text||'').trim(), startMs: w.start_ms, endMs: w.end_ms
+      })) : undefined
+    }));
+    return {
+      title: meta.title || '',
+      artist: meta.artist || '',
+      album: meta.album,
+      lines: lines.length ? lines : null,
+      plain: data.plain || null
+    };
+  }
+
+  // ---------- post-processing ----------
+
+  function inferEndTimes(data){
+    if (!data.lines) return data;
+    const lines = data.lines;
+    for (let i=0;i<lines.length;i++){
+      if (lines[i].endMs == null){
+        lines[i].endMs = (i+1 < lines.length) ? Math.max(lines[i].startMs, lines[i+1].startMs) : lines[i].startMs + 3000;
+      }
+      if (lines[i].words && lines[i].words.length){
+        const words = lines[i].words;
+        for (let j=0;j<words.length;j++){
+          if (words[j].endMs == null){
+            words[j].endMs = (j+1 < words.length) ? words[j+1].startMs : lines[i].endMs;
+          }
+        }
+      }
+    }
+    return data;
+  }
+
+  // ---------- generators ----------
+
+  function toTTML(data, wordMode){
+    if (!data.lines || !data.lines.length) return { text:null, warn:'This input has no timing data — cannot generate TTML.' };
+    let warn = null;
+    if (wordMode && !data.lines.some(l => l.words && l.words.length)){
+      warn = 'This input has no word-by-word data; line-synced TTML was generated instead.';
+    }
+    const title = escXml(data.title || 'Untitled');
+    let maxEnd = 0;
+    data.lines.forEach(l => { const e = l.endMs != null ? l.endMs : l.startMs; if (e > maxEnd) maxEnd = e; });
+
+    let body = '';
+    for (const l of data.lines){
+      const begin = ttmlTime(l.startMs);
+      const end = ttmlTime(l.endMs != null ? l.endMs : l.startMs);
+      if (wordMode && l.words && l.words.length){
+        const spans = l.words.map((w,i) => {
+          const wEnd = w.endMs != null ? w.endMs : (l.words[i+1] ? l.words[i+1].startMs : (l.endMs != null ? l.endMs : w.startMs));
+          return '<span begin="'+ttmlTime(w.startMs)+'" end="'+ttmlTime(wEnd)+'">'+escXml(w.text)+'</span>';
+        });
+        body += '<p begin="'+begin+'" end="'+end+'" ttm:agent="v1">'+spans.join(' ')+'</p>';
+      } else {
+        body += '<p begin="'+begin+'" end="'+end+'" ttm:agent="v1">'+escXml(l.text)+'</p>';
+      }
+    }
+
+    const timing = wordMode ? 'Word' : 'Line';
+    const xml = '<tt xmlns="http://www.w3.org/ns/ttml" xmlns:ttm="http://www.w3.org/ns/ttml#metadata" xmlns:ttp="http://www.w3.org/ns/ttml#parameter" ttp:timeBase="media" xml:lang="en" itunes:timing="'+timing+'" composer:timing="'+timing+'" xmlns:composer="https://composer.betterlyrics.org/ttml" xmlns:itunes="http://music.apple.com/lyric-ttml-internal"><head><metadata><ttm:title>'+title+'</ttm:title><ttm:agent xml:id="v1" type="person"><ttm:name>Lead</ttm:name></ttm:agent></metadata></head><body dur="'+ttmlTime(maxEnd)+'"><div>'+body+'</div></body></tt>';
+
+    return { text: xml, warn };
+  }
+
+  function toTTMLPlain(data){
+    const textLines = (data.lines && data.lines.length) ? data.lines.map(l => l.text) : (data.plain ? data.plain.split('\n') : []);
+    if (!textLines.length) return { text:null, warn:'No lyrics text to convert.' };
+    const title = escXml(data.title || 'Untitled');
+    const body = '<div>' + textLines.map(t => '<p>'+escXml(t)+'</p>').join('') + '</div>';
+    const xml = '<tt xmlns="http://www.w3.org/ns/ttml" xmlns:itunes="http://music.apple.com/lyric-ttml-internal" itunes:timing="None" xml:lang="en"><head><metadata><ttm:title xmlns:ttm="http://www.w3.org/ns/ttml#metadata">'+title+'</ttm:title></metadata></head><body>'+body+'</body></tt>';
+    return { text: xml, warn:null };
+  }
+
+  function toLRCClassic(data){
+    if (!data.lines || !data.lines.length) return { text:null, warn:'This input has no timing data — cannot generate synced LRC.' };
+    return { text: data.lines.map(l => '['+lrcTime(l.startMs)+']'+l.text).join('\n'), warn:null };
+  }
+
+  function toLRCEnhanced(data){
+    if (!data.lines || !data.lines.length) return { text:null, warn:'This input has no timing data — cannot generate enhanced LRC.' };
+    let warn = null;
+    if (!data.lines.some(l => l.words && l.words.length)){
+      warn = 'This input has no word-by-word data; synced LRC (line-level) was generated instead.';
+    }
+    const out = data.lines.map(l => {
+      if (l.words && l.words.length){
+        let seg = l.words[0].text;
+        for (let i=1;i<l.words.length;i++) seg += ' <'+lrcTime(l.words[i].startMs)+'>'+l.words[i].text;
+        return '['+lrcTime(l.startMs)+']'+seg;
+      }
+      return '['+lrcTime(l.startMs)+']'+l.text;
+    });
+    return { text: out.join('\n'), warn };
+  }
+
+  function toLRCSimple(data){
+    if (data.lines && data.lines.length) return { text: data.lines.map(l=>l.text).join('\n'), warn:null };
+    if (data.plain) return { text: data.plain, warn:null };
+    return { text:'', warn:'No lyrics text to convert.' };
+  }
+
+  function toYAML(data, mode){
+    // mode: 'plain' | 'synced' | 'word'
+    let warn = null;
+    let out = "version: '1.0'\n\nmetadata:\n";
+    out += '  title: '+escYamlStr(data.title || 'Unknown')+'\n';
+    out += '  artist: '+escYamlStr(data.artist || 'Unknown')+'\n';
+    if (data.album) out += '  album: '+escYamlStr(data.album)+'\n';
+    out += '\n';
+
+    const hasLines = data.lines && data.lines.length;
+    const hasWords = hasLines && data.lines.some(l => l.words && l.words.length);
+
+    if (mode === 'synced' || mode === 'word'){
+      if (!hasLines){
+        return { text:null, warn:'This input has no timing data — cannot generate a synced lyricsfile.yaml.' };
+      }
+      if (mode === 'word' && !hasWords){
+        warn = 'This input has no word-by-word data; a line-synced lyricsfile.yaml was generated instead.';
+      }
+      out += 'lines:\n';
+      for (const l of data.lines){
+        out += '  - text: '+escYamlStr(l.text)+'\n';
+        out += '    start_ms: '+Math.round(l.startMs)+'\n';
+        if (l.endMs != null) out += '    end_ms: '+Math.round(l.endMs)+'\n';
+        if (mode === 'word' && l.words && l.words.length){
+          out += '    words:\n';
+          l.words.forEach((w,i) => {
+            const isLast = i === l.words.length-1;
+            const wtext = isLast ? w.text : (w.text+' ');
+            out += '      - text: '+escYamlStr(wtext)+'\n';
+            out += '        start_ms: '+Math.round(w.startMs)+'\n';
+            if (w.endMs != null) out += '        end_ms: '+Math.round(w.endMs)+'\n';
+          });
+        }
+      }
+      out += '\n';
+    }
+
+    const plainText = data.plain || (hasLines ? data.lines.map(l=>l.text).join('\n') : '');
+    if (plainText){
+      out += 'plain: |\n';
+      plainText.split('\n').forEach(pl => { out += '  '+pl+'\n'; });
+    } else if (mode === 'plain'){
+      warn = warn || 'No lyrics text found to write.';
+    }
+
+    return { text: out, warn };
+  }
+
+  // ---------- UI wiring ----------
+
+  const inputText = document.getElementById('inputText');
+  const fileInput = document.getElementById('fileInput');
+  const inputFormat = document.getElementById('inputFormat');
+  const outputFormat = document.getElementById('outputFormat');
+  const outputText = document.getElementById('outputText');
+  const msgBox = document.getElementById('msgBox');
+  const copyBtn = document.getElementById('copyBtn');
+  const downloadBtn = document.getElementById('downloadBtn');
+
+  let lastFilename = '';
+  let lastOutputFormat = null;
+  let lastOutputTitle = 'lyrics';
+
+  function resolveInputFormat(){
+    const chosen = inputFormat.value;
+    return chosen === 'auto' ? detectFormat(inputText.value, lastFilename) : chosen;
+  }
+
+  fileInput.addEventListener('change', () => {
+    const file = fileInput.files[0];
+    if (!file) return;
+    if (!isLikelyTextFile(file)){
+      showMsg("This doesn't look like a lyrics file — please upload .ttml, .lrc, .elrc, .yaml or .txt.", 'error');
+      fileInput.value = '';
+      return;
+    }
+    lastFilename = file.name;
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      inputText.value = e.target.result;
+      clearMsg();
+    };
+    reader.readAsText(file);
+  });
+
+  function showMsg(text, type){
+    msgBox.className = 'msg ' + type;
+    msgBox.textContent = text;
+  }
+  function clearMsg(){
+    msgBox.className = 'msg';
+    msgBox.textContent = '';
+  }
+
+  function parseByFormat(fmt, text){
+    switch(fmt){
+      case 'ttml-line':
+      case 'ttml-word':
+      case 'ttml-plain': return parseTTML(text);
+      case 'yaml':
+      case 'yaml-word':
+      case 'yaml-synced':
+      case 'yaml-plain': return parseYAML(text);
+      case 'lrc-classic':
+      case 'lrc-enhanced': return parseLRC(text);
+      case 'lrc-simple': return parsePlain(text);
+      default: return parsePlain(text);
+    }
+  }
+
+  function generateByFormat(fmt, data){
+    switch(fmt){
+      case 'ttml-line': return toTTML(data, false);
+      case 'ttml-word': return toTTML(data, true);
+      case 'ttml-plain': return toTTMLPlain(data);
+      case 'lrc-classic': return toLRCClassic(data);
+      case 'lrc-enhanced': return toLRCEnhanced(data);
+      case 'lrc-simple': return toLRCSimple(data);
+      case 'yaml-plain': return toYAML(data, 'plain');
+      case 'yaml-synced': return toYAML(data, 'synced');
+      case 'yaml-word': return toYAML(data, 'word');
+    }
+  }
+
+  function extensionFor(fmt){
+    switch(fmt){
+      case 'ttml-line':
+      case 'ttml-word':
+      case 'ttml-plain': return '.ttml';
+      case 'yaml-plain':
+      case 'yaml-synced':
+      case 'yaml-word': return '.lyricsfile.yaml';
+      default: return '.lrc';
+    }
+  }
+
+  const ALLOWED_EXT = ['.ttml', '.lrc', '.elrc', '.yaml', '.yml', '.txt'];
+  function isLikelyTextFile(file){
+    const name = file.name.toLowerCase();
+    const extOk = ALLOWED_EXT.some(ext => name.endsWith(ext));
+    const type = file.type || '';
+    const looksBinary = /^(image|audio|video)\//.test(type) || type === 'application/octet-stream' || type === 'application/pdf' || type.startsWith('application/zip');
+    return extOk && !looksBinary;
+  }
+
+  document.getElementById('convertBtn').addEventListener('click', () => {
+    clearMsg();
+    const raw = inputText.value;
+    if (!raw.trim()){
+      showMsg('Paste or upload some lyrics first.', 'error');
+      return;
+    }
+    const inFmt = resolveInputFormat();
+    let data;
+    try{
+      data = parseByFormat(inFmt, raw);
+    } catch(err){
+      showMsg('Error reading input: ' + err.message, 'error');
+      outputText.value = '';
+      copyBtn.disabled = true;
+      downloadBtn.disabled = true;
+      return;
+    }
+
+    inferEndTimes(data);
+
+    const outFmt = outputFormat.value;
+    const result = generateByFormat(outFmt, data);
+
+    if (!result || result.text == null){
+      showMsg((result && result.warn) || "Couldn't convert to this format.", 'error');
+      outputText.value = '';
+      copyBtn.disabled = true;
+      downloadBtn.disabled = true;
+      return;
+    }
+
+    outputText.value = result.text;
+    lastOutputFormat = outFmt;
+    lastOutputTitle = (data.title || 'lyrics').trim().replace(/[^\w\- ]+/g,'').replace(/\s+/g,'_') || 'lyrics';
+    copyBtn.disabled = false;
+    downloadBtn.disabled = false;
+
+    if (result.warn) showMsg(result.warn, 'warn');
+    else showMsg('Converted successfully.', 'ok');
+  });
+
+  copyBtn.addEventListener('click', () => {
+    navigator.clipboard.writeText(outputText.value).then(() => {
+      showMsg('Copied to clipboard.', 'ok');
+    });
+  });
+
+  downloadBtn.addEventListener('click', () => {
+    if (!lastOutputFormat) return;
+    const ext = extensionFor(lastOutputFormat);
+    const filename = lastOutputTitle + ext;
+    const blob = new Blob([outputText.value], { type:'text/plain;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = filename;
+    document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  });
+
+  document.getElementById('clearBtn').addEventListener('click', () => {
+    inputText.value = '';
+    outputText.value = '';
+    fileInput.value = '';
+    lastFilename = '';
+    copyBtn.disabled = true;
+    downloadBtn.disabled = true;
+    clearMsg();
+  });
+
+})();
+</script>
+</body>
+</html>
